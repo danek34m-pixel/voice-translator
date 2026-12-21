@@ -10,7 +10,7 @@
             background-color: #121212;
             color: #ffffff;
             margin: 0;
-            padding: 16px;
+            padding: 14px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -22,7 +22,7 @@
             max-width: 450px;
             display: flex;
             flex-direction: column;
-            gap: 14px;
+            gap: 12px;
         }
         .custom-header {
             text-align: center;
@@ -30,32 +30,32 @@
             font-weight: 800;
             color: #fb7185;
             text-shadow: 0 0 14px rgba(251, 113, 133, 0.35);
-            margin: 4px 0 0 0;
+            margin: 2px 0 0 0;
             letter-spacing: 0.8px;
         }
-        h2 { text-align: center; margin: 0 0 4px 0; font-size: 17px; color: #9ca3af; font-weight: 500; }
+        h2 { text-align: center; margin: 0; font-size: 16px; color: #9ca3af; font-weight: 500; }
         .status {
             text-align: center;
-            font-size: 14px;
+            font-size: 13px;
             color: #fbbf24;
             background: #1e1e1e;
-            padding: 10px;
+            padding: 8px 10px;
             border-radius: 10px;
             border: 1px solid #333;
             word-break: break-word;
         }
         .card {
             background: #1e1e1e;
-            padding: 14px;
+            padding: 12px;
             border-radius: 14px;
             border: 1px solid #333;
         }
         select, button, input {
             width: 100%;
-            padding: 13px;
+            padding: 12px;
             border-radius: 10px;
             border: none;
-            font-size: 16px;
+            font-size: 15px;
             margin-top: 8px;
             cursor: pointer;
             box-sizing: border-box;
@@ -71,27 +71,61 @@
         .btn-mute { background: #374151; color: white; font-weight: bold; transition: background 0.2s; }
         .btn-mute.muted { background: #d97706; color: white; }
         .btn-danger { background: #dc2626; color: white; font-weight: bold; }
+
+        /* Окно живого перевода в реальном времени (не смешивается с историей) */
+        .live-partner-box {
+            background: #172554;
+            border: 1px solid #2563eb;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            min-height: 44px;
+            display: none;
+        }
+        .live-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #60a5fa;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+        .live-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
         .subtitles-box {
-            height: 270px;
+            height: 250px;
             overflow-y: auto;
             background: #181818;
             border-radius: 10px;
-            padding: 12px;
-            font-size: 16px;
+            padding: 10px;
+            font-size: 15px;
             line-height: 1.4;
             border: 1px solid #2c2c2c;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
         }
-        .msg-me { color: #93c5fd; font-size: 14px; }
+        .msg-me {
+            align-self: flex-end;
+            background: #1e293b;
+            color: #93c5fd;
+            padding: 8px 10px;
+            border-radius: 10px 10px 2px 10px;
+            max-width: 85%;
+            font-size: 14px;
+        }
         .msg-partner {
+            align-self: flex-start;
             background: #262626;
-            padding: 10px;
-            border-radius: 8px;
+            padding: 9px 11px;
+            border-radius: 10px 10px 10px 2px;
             border-left: 3px solid #2ea44f;
+            max-width: 90%;
         }
-        .msg-orig { font-size: 12px; color: #888; margin-top: 4px; }
+        .msg-orig { font-size: 12px; color: #888; margin-top: 3px; }
     </style>
 </head>
 <body>
@@ -103,7 +137,7 @@
     <div class="status" id="status">Загрузка модуля связи...</div>
 
     <div class="card">
-        <label for="myLang">Я говорю на языке:</label>
+        <label for="myLang" style="font-size: 14px; color: #ccc;">Я говорю на языке:</label>
         <select id="myLang">
             <option value="ru-RU">Русский (RU)</option>
             <option value="tr-TR">Турецкий (TR)</option>
@@ -117,7 +151,13 @@
     </div>
 
     <div class="card">
-        <div style="font-size: 14px; color: #aaa; margin-bottom: 6px;">Живые субтитры:</div>
+        <!-- Отдельный живой блок для текущей речи собеседника -->
+        <div class="live-partner-box" id="liveBox">
+            <div class="live-label">Собеседник говорит сейчас:</div>
+            <div class="live-text" id="liveText">...</div>
+        </div>
+
+        <div style="font-size: 13px; color: #aaa; margin-bottom: 6px;">История разговора:</div>
         <div class="subtitles-box" id="subtitles"></div>
     </div>
 </div>
@@ -134,6 +174,8 @@
     const hangupBtn = document.getElementById('hangupBtn');
     const subtitlesEl = document.getElementById('subtitles');
     const remoteAudio = document.getElementById('remoteAudio');
+    const liveBox = document.getElementById('liveBox');
+    const liveText = document.getElementById('liveText');
 
     let peer = null;
     let dataConn = null;
@@ -141,6 +183,11 @@
     let recognition = null;
     let isCalling = false;
     let isMuted = false;
+
+    // Таймеры для мгновенного перевода без задержек
+    let lastInterimSent = 0;
+    let liveTranslateTimer = null;
+    const translationCache = {};
 
     const urlHash = window.location.hash;
     const isGuest = urlHash.startsWith('#room=');
@@ -180,7 +227,6 @@
     startBtn.addEventListener('click', async () => {
         try {
             statusEl.textContent = 'Запрос доступа к микрофону...';
-            // Включаем шумоподавление, эхоподавление и автовыравнивание громкости для чистого голоса
             localStream = await navigator.mediaDevices.getUserMedia({
                 audio: {
                     echoCancellation: true,
@@ -221,7 +267,7 @@
                 call.answer(localStream);
                 call.on('stream', (remoteStream) => {
                     remoteAudio.srcObject = remoteStream;
-                    statusEl.textContent = 'Разговор идёт (шифрование включено)';
+                    statusEl.textContent = 'Разговор идёт (живой перевод активен)';
                     linkInput.style.display = 'none';
                     copyLinkBtn.style.display = 'none';
                 });
@@ -242,7 +288,7 @@
                 const call = peer.call(hostPeerId, localStream);
                 call.on('stream', (remoteStream) => {
                     remoteAudio.srcObject = remoteStream;
-                    statusEl.textContent = 'Разговор идёт (шифрование включено)';
+                    statusEl.textContent = 'Разговор идёт (живой перевод активен)';
                 });
 
                 dataConn = peer.connect(hostPeerId);
@@ -284,6 +330,28 @@
             const myLang = myLangSelect.value.split('-')[0];
             const senderLang = data.lang.split('-')[0];
 
+            // 1. Промежуточная речь (человек ещё говорит) -> показываем в синем живом окне сверху
+            if (data.isInterim) {
+                liveBox.style.display = 'block';
+                if (myLang === senderLang) {
+                    liveText.textContent = data.text + '...';
+                } else {
+                    liveText.textContent = '⏳ ' + data.text + '...';
+                    clearTimeout(liveTranslateTimer);
+                    liveTranslateTimer = setTimeout(async () => {
+                        const fastTrans = await translateText(data.text, senderLang, myLang);
+                        if (liveBox.style.display === 'block') {
+                            liveText.textContent = fastTrans + '...';
+                        }
+                    }, 450);
+                }
+                return;
+            }
+
+            // 2. Законченная фраза -> убираем из живого окна и фиксируем в истории
+            clearTimeout(liveTranslateTimer);
+            liveBox.style.display = 'none';
+
             if (myLang === senderLang) {
                 addSubtitle(data.text, null, false);
             } else {
@@ -294,14 +362,21 @@
     }
 
     async function translateText(text, fromLang, toLang) {
+        const cleanText = text.trim();
+        if (!cleanText) return '';
+        const cacheKey = `${fromLang}|${toLang}|${cleanText}`;
+        if (translationCache[cacheKey]) return translationCache[cacheKey];
+
         try {
             const apiUrl = ['https:/', 'api.mymemory.translated.net', 'get'].join('/');
-            const url = `${apiUrl}?q=${encodeURIComponent(text)}&langpair=${fromLang}|${toLang}`;
+            const url = `${apiUrl}?q=${encodeURIComponent(cleanText)}&langpair=${fromLang}|${toLang}`;
             const res = await fetch(url);
             const json = await res.json();
-            return (json.responseData && json.responseData.translatedText) ? json.responseData.translatedText : text;
+            const result = (json.responseData && json.responseData.translatedText) ? json.responseData.translatedText : cleanText;
+            translationCache[cacheKey] = result;
+            return result;
         } catch (e) {
-            return text + ' (ошибка перевода)';
+            return cleanText;
         }
     }
 
@@ -315,16 +390,39 @@
         isCalling = true;
         recognition = new SpeechRecognition();
         recognition.lang = myLangSelect.value;
-        recognition.interimResults = false;
+        // ВКЛЮЧАЕМ МГНОВЕННОЕ РАСПОЗНАВАНИЕ ПО ХОДУ РЕЧИ
+        recognition.interimResults = true;
         recognition.continuous = true;
 
         recognition.onresult = (event) => {
-            if (isMuted) return;
-            const last = event.results.length - 1;
-            const spokenText = event.results[last][0].transcript.trim();
-            if (spokenText && dataConn && dataConn.open) {
-                addSubtitle(spokenText, null, true);
-                dataConn.send({ text: spokenText, lang: myLangSelect.value });
+            if (isMuted || !dataConn || !dataConn.open) return;
+
+            let interimTranscript = '';
+            let finalTranscript = '';
+
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                const transcript = event.results[i][0].transcript;
+                if (event.results[i].isFinal) {
+                    finalTranscript += transcript;
+                } else {
+                    interimTranscript += transcript;
+                }
+            }
+
+            // Отправляем финальную фразу сразу же
+            if (finalTranscript.trim()) {
+                const text = finalTranscript.trim();
+                addSubtitle(text, null, true);
+                dataConn.send({ text: text, lang: myLangSelect.value, isInterim: false });
+                lastInterimSent = 0;
+            } 
+            // Отправляем промежуточные слова каждые 700 мс, чтобы собеседник видел перевод на лету
+            else if (interimTranscript.trim()) {
+                const now = Date.now();
+                if (now - lastInterimSent > 700) {
+                    lastInterimSent = now;
+                    dataConn.send({ text: interimTranscript.trim(), lang: myLangSelect.value, isInterim: true });
+                }
             }
         };
 
@@ -332,11 +430,12 @@
             if (event.error === 'no-speech' || event.error === 'aborted') return;
         };
 
+        // Мгновенный перезапуск при паузе (50 мс вместо 300 мс), чтобы не терять начало следующих фраз
         recognition.onend = () => {
             if (isCalling && !isMuted) {
                 setTimeout(() => {
                     try { recognition.start(); } catch (e) {}
-                }, 300);
+                }, 50);
             }
         };
 
