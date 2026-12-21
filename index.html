@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Звонок с переводом RU ⇄ TR</title>
+    <title>Azra I LOVE YOU</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -26,13 +26,14 @@
         }
         .custom-header {
             text-align: center;
-            font-size: 24px;
+            font-size: 26px;
             font-weight: 800;
-            color: #3b82f6;
+            color: #fb7185;
+            text-shadow: 0 0 14px rgba(251, 113, 133, 0.35);
             margin: 4px 0 0 0;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.8px;
         }
-        h2 { text-align: center; margin: 0 0 4px 0; font-size: 18px; color: #e5e7eb; font-weight: 500; }
+        h2 { text-align: center; margin: 0 0 4px 0; font-size: 17px; color: #9ca3af; font-weight: 500; }
         .status {
             text-align: center;
             font-size: 14px;
@@ -96,8 +97,7 @@
 <body>
 
 <div class="container">
-    <!-- ВПИШИ СЮДА НУЖНОЕ ИМЯ ВМЕСТО "Твоё Имя" -->
-    <div class="custom-header">Твоё Имя</div>
+    <div class="custom-header">Azra I LOVE YOU</div>
     <h2>Звонок с переводом</h2>
     
     <div class="status" id="status">Загрузка модуля связи...</div>
@@ -147,7 +147,7 @@
     const hostPeerId = isGuest ? urlHash.replace('#room=', '') : null;
 
     const cdn1 = ['https:/', 'cdn.jsdelivr.net', 'npm', 'peerjs@1.5.4', 'dist', 'peerjs.min.js'].join('/');
-    const cdn2 = ['https:/', 'cloudflare.com', 'ajax', 'libs', 'peerjs', '1.5.4', 'peerjs.min.js'].join('/');
+    const cdn2 = ['https:/', 'cdnjs.' + 'cloudflare.com', 'ajax', 'libs', 'peerjs', '1.5.4', 'peerjs.min.js'].join('/');
     const cdnList = [cdn1, cdn2];
 
     function loadPeerScript(index) {
@@ -248,17 +248,14 @@
         }
     }
 
-    // Логика отключения/включения микрофона (Mute)
     muteBtn.addEventListener('click', () => {
         if (!localStream) return;
         isMuted = !isMuted;
         
-        // Выключаем/включаем передачу звука собеседнику
         localStream.getAudioTracks().forEach(track => {
             track.enabled = !isMuted;
         });
 
-        // Меняем вид кнопки и ставим на паузу распознавание речи
         if (isMuted) {
             muteBtn.textContent = 'Микрофон: ВЫКЛЮЧЕН (нажми, чтобы включить)';
             muteBtn.classList.add('muted');
@@ -314,7 +311,7 @@
         recognition.continuous = true;
 
         recognition.onresult = (event) => {
-            if (isMuted) return; // Если микрофон выключен, ничего не отправляем
+            if (isMuted) return;
             const last = event.results.length - 1;
             const spokenText = event.results[last][0].transcript.trim();
             if (spokenText && dataConn && dataConn.open) {
@@ -328,7 +325,6 @@
         };
 
         recognition.onend = () => {
-            // Перезапускаем распознавание только если звонок идёт И микрофон не заглушен
             if (isCalling && !isMuted) {
                 setTimeout(() => {
                     try { recognition.start(); } catch (e) {}
