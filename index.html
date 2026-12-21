@@ -180,7 +180,15 @@
     startBtn.addEventListener('click', async () => {
         try {
             statusEl.textContent = 'Запрос доступа к микрофону...';
-            localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            // Включаем шумоподавление, эхоподавление и автовыравнивание громкости для чистого голоса
+            localStream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true
+                },
+                video: false
+            });
             initPeer();
         } catch (err) {
             statusEl.textContent = 'Нет доступа к микрофону (' + err.name + '). Откройте сайт в Google Chrome.';
