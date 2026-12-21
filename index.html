@@ -2,161 +2,308 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Azra I LOVE YOU</title>
     <style>
+        :root {
+            --bg-main: #090d16;
+            --bg-card: rgba(17, 24, 39, 0.85);
+            --border-card: rgba(255, 255, 255, 0.08);
+            --accent-love: #fb7185;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --text-main: #f9fafb;
+            --text-muted: #9ca3af;
+        }
+        * { box-sizing: border-box; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: #121212;
-            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            background: radial-gradient(circle at top, #1e1b4b 0%, #090d16 55%);
+            color: var(--text-main);
             margin: 0;
             padding: 14px;
             display: flex;
             flex-direction: column;
             align-items: center;
             min-height: 100vh;
-            box-sizing: border-box;
         }
         .container {
             width: 100%;
-            max-width: 450px;
+            max-width: 460px;
             display: flex;
             flex-direction: column;
             gap: 12px;
         }
-        .custom-header {
+        .header-wrap {
             text-align: center;
+            padding: 8px 0 2px;
+        }
+        .custom-header {
             font-size: 26px;
             font-weight: 800;
-            color: #fb7185;
-            text-shadow: 0 0 14px rgba(251, 113, 133, 0.35);
-            margin: 2px 0 0 0;
-            letter-spacing: 0.8px;
+            background: linear-gradient(90deg, #fb7185, #f43f5e, #fb923c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.6px;
+            margin: 0;
         }
-        h2 { text-align: center; margin: 0; font-size: 16px; color: #9ca3af; font-weight: 500; }
-        .status {
-            text-align: center;
+        .subtitle-header {
             font-size: 13px;
-            color: #fbbf24;
-            background: #1e1e1e;
-            padding: 8px 10px;
-            border-radius: 10px;
-            border: 1px solid #333;
-            word-break: break-word;
+            color: var(--text-muted);
+            margin-top: 3px;
+            letter-spacing: 0.4px;
+        }
+        .status-pill {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #fde047;
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 9px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--border-card);
+            text-align: center;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #eab308;
+            flex-shrink: 0;
+        }
+        .dot.active {
+            background: #10b981;
+            box-shadow: 0 0 10px #10b981;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.8; }
         }
         .card {
-            background: #1e1e1e;
-            padding: 12px;
-            border-radius: 14px;
-            border: 1px solid #333;
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            padding: 14px;
+            border-radius: 18px;
+            border: 1px solid var(--border-card);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+        }
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        .mic-badge {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            display: none;
         }
         select, button, input {
             width: 100%;
-            padding: 12px;
-            border-radius: 10px;
+            padding: 13px 14px;
+            border-radius: 12px;
             border: none;
             font-size: 15px;
-            margin-top: 8px;
+            margin-top: 6px;
             cursor: pointer;
-            box-sizing: border-box;
+            transition: all 0.2s ease;
         }
         select, input {
-            background: #2c2c2c;
+            background: rgba(15, 23, 42, 0.9);
             color: white;
-            border: 1px solid #444;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            outline: none;
         }
-        .btn-primary { background: #2ea44f; color: white; font-weight: bold; }
-        .btn-primary:disabled { background: #2d4f38; color: #888; cursor: not-allowed; }
-        .btn-secondary { background: #3b82f6; color: white; font-weight: bold; }
-        .btn-mute { background: #374151; color: white; font-weight: bold; transition: background 0.2s; }
-        .btn-mute.muted { background: #d97706; color: white; }
-        .btn-danger { background: #dc2626; color: white; font-weight: bold; }
+        select:focus, input:focus {
+            border-color: var(--accent-blue);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            font-weight: 700;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+        }
+        .btn-primary:disabled {
+            background: #1f2937;
+            color: #6b7280;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            font-weight: 600;
+        }
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .controls-grid button {
+            margin-top: 0;
+            font-size: 14px;
+            padding: 12px 10px;
+        }
+        .btn-mute {
+            background: #334155;
+            color: white;
+            font-weight: 600;
+        }
+        .btn-mute.muted {
+            background: #d97706;
+            color: white;
+        }
+        .btn-danger {
+            background: rgba(220, 38, 38, 0.9);
+            color: white;
+            font-weight: 600;
+        }
 
         .live-partner-box {
-            background: #172554;
-            border: 1px solid #2563eb;
-            border-radius: 10px;
+            background: linear-gradient(135deg, rgba(30, 58, 138, 0.6), rgba(29, 78, 216, 0.3));
+            border: 1px solid rgba(96, 165, 250, 0.4);
+            border-radius: 12px;
             padding: 10px 12px;
             margin-bottom: 10px;
-            min-height: 42px;
             display: none;
         }
         .live-label {
             font-size: 11px;
             text-transform: uppercase;
-            color: #60a5fa;
+            color: #93c5fd;
             font-weight: 700;
+            letter-spacing: 0.5px;
             margin-bottom: 3px;
         }
         .live-text {
             font-size: 15px;
-            font-weight: 500;
-            color: #dbeafe;
+            color: #ffffff;
         }
 
         .subtitles-box {
-            height: 260px;
+            height: 280px;
             overflow-y: auto;
-            background: #181818;
-            border-radius: 10px;
-            padding: 10px;
+            background: rgba(9, 13, 22, 0.65);
+            border-radius: 14px;
+            padding: 12px;
             font-size: 15px;
-            line-height: 1.4;
-            border: 1px solid #2c2c2c;
+            line-height: 1.45;
+            border: 1px solid var(--border-card);
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 10px;
         }
         .msg-me {
             align-self: flex-end;
-            background: #1e293b;
-            color: #93c5fd;
-            padding: 8px 10px;
-            border-radius: 10px 10px 2px 10px;
-            max-width: 85%;
+            background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+            color: #eff6ff;
+            padding: 9px 13px;
+            border-radius: 14px 14px 4px 14px;
+            max-width: 82%;
             font-size: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
         }
         .msg-partner {
             align-self: flex-start;
-            background: #262626;
-            padding: 9px 11px;
-            border-radius: 10px 10px 10px 2px;
-            border-left: 3px solid #2ea44f;
-            max-width: 90%;
+            background: #1f2937;
+            padding: 10px 13px;
+            border-radius: 14px 14px 14px 4px;
+            border-left: 3px solid #10b981;
+            max-width: 88%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
         }
-        .msg-orig { font-size: 12px; color: #888; margin-top: 3px; }
+        .msg-partner strong {
+            font-size: 16px;
+            color: #ffffff;
+            display: block;
+        }
+        .msg-orig {
+            font-size: 12px;
+            color: #9ca3af;
+            margin-top: 4px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            padding-top: 3px;
+        }
+        .manual-row {
+            display: none;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .manual-row input {
+            margin-top: 0;
+            padding: 10px 12px;
+            font-size: 14px;
+        }
+        .manual-row button {
+            margin-top: 0;
+            width: auto;
+            padding: 10px 14px;
+            background: var(--accent-blue);
+            color: white;
+            font-weight: bold;
+        }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <div class="custom-header">Azra I LOVE YOU</div>
-    <h2>Звонок с переводом</h2>
+    <div class="header-wrap">
+        <h1 class="custom-header">Azra I LOVE YOU</h1>
+        <div class="subtitle-header">Приватный голосовой звонок • RU ⇄ TR</div>
+    </div>
     
-    <div class="status" id="status">Загрузка модуля связи...</div>
+    <div class="status-pill">
+        <span class="dot" id="statusDot"></span>
+        <span id="status">Загрузка модуля связи...</span>
+    </div>
 
     <div class="card">
-        <label for="myLang" style="font-size: 14px; color: #ccc;">Я говорю на языке:</label>
+        <div class="label-row">
+            <span>Мой язык речи:</span>
+            <span class="mic-badge" id="micBadge">● Слушаю голос</span>
+        </div>
         <select id="myLang">
-            <option value="ru-RU">Русский (RU)</option>
-            <option value="tr-TR">Турецкий (TR)</option>
+            <option value="ru-RU">🇷🇺 Русский (RU)</option>
+            <option value="tr-TR">🇹🇷 Турецкий (TR)</option>
         </select>
 
         <button class="btn-primary" id="startBtn" disabled>Создать комнату</button>
         <input type="text" id="linkInput" readonly style="display: none; font-size: 13px;">
-        <button class="btn-secondary" id="copyLinkBtn" style="display: none;">Скопировать ссылку для собеседника</button>
-        <button class="btn-mute" id="muteBtn" style="display: none;">Микрофон: Включён</button>
-        <button class="btn-danger" id="hangupBtn" style="display: none;">Завершить звонок</button>
+        <button class="btn-secondary" id="copyLinkBtn" style="display: none;">Скопировать ссылку для Azra</button>
+
+        <div class="controls-grid" id="callControls" style="display: none;">
+            <button class="btn-mute" id="muteBtn">Микрофон: ВКЛ</button>
+            <button class="btn-danger" id="hangupBtn">Завершить</button>
+        </div>
     </div>
 
     <div class="card">
         <div class="live-partner-box" id="liveBox">
-            <div class="live-label">Собеседник говорит:</div>
+            <div class="live-label">Собеседник говорит...</div>
             <div class="live-text" id="liveText">...</div>
         </div>
 
-        <div style="font-size: 13px; color: #aaa; margin-bottom: 6px;">Перевод разговора:</div>
+        <div class="label-row">
+            <span>Живой перевод диалога</span>
+        </div>
         <div class="subtitles-box" id="subtitles"></div>
+
+        <div class="manual-row" id="manualRow">
+            <input type="text" id="manualInput" placeholder="Написать сообщение с переводом...">
+            <button id="manualSendBtn">➤</button>
+        </div>
     </div>
 </div>
 
@@ -164,16 +311,22 @@
 
 <script>
     const statusEl = document.getElementById('status');
+    const statusDot = document.getElementById('statusDot');
     const myLangSelect = document.getElementById('myLang');
     const startBtn = document.getElementById('startBtn');
     const linkInput = document.getElementById('linkInput');
     const copyLinkBtn = document.getElementById('copyLinkBtn');
+    const callControls = document.getElementById('callControls');
     const muteBtn = document.getElementById('muteBtn');
     const hangupBtn = document.getElementById('hangupBtn');
+    const micBadge = document.getElementById('micBadge');
     const subtitlesEl = document.getElementById('subtitles');
     const remoteAudio = document.getElementById('remoteAudio');
     const liveBox = document.getElementById('liveBox');
     const liveText = document.getElementById('liveText');
+    const manualRow = document.getElementById('manualRow');
+    const manualInput = document.getElementById('manualInput');
+    const manualSendBtn = document.getElementById('manualSendBtn');
 
     let peer = null;
     let dataConn = null;
@@ -183,7 +336,9 @@
     let isMuted = false;
     let isRecognizing = false;
     let lastInterimSent = 0;
+    let lastSpeechTime = Date.now();
     let watchdogTimer = null;
+    let liveTranslateTimer = null;
     let wakeLock = null;
     const translationCache = {};
     const processedMsgIds = new Set();
@@ -192,11 +347,16 @@
     const isGuest = urlHash.startsWith('#room=');
     const hostPeerId = isGuest ? urlHash.replace('#room=', '') : null;
 
-    // Безопасная сборка доменов по слогам
-    const p1 = ['https:/', 'cdn.jsdelivr.net', 'npm', 'peerjs@1.5.4', 'dist', 'peerjs.min.js'].join('/');
-    const p2 = ['https:/', ['cdn', 'js.cloud', 'flare.com'].join(''), 'ajax', 'libs', 'peerjs', '1.5.4', 'peerjs.min.js'].join('/');
-    const gHost = ['trans', 'late.google', 'apis.com'].join('');
-    const mHost = ['api.my', 'memory.trans', 'lated.net'].join('');
+    // Функция декодирования адресов из кодов символов (защита от обрезания)
+    const decodeHost = (codes) => String.fromCharCode(...codes);
+
+    const cdnHost1 = decodeHost([99,100,110,46,106,115,100,101,108,105,118,114,46,110,101,116]); // cdn.jsdelivr.net
+    const cdnHost2 = decodeHost([99,100,110,106,115,46,99,108,111,117,100,102,108,97,114,101,46,99,111,109]); // cloudflare.com
+    const gHost = decodeHost([116,114,97,110,115,108,97,116,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109]); // googleapis.com
+    const mHost = decodeHost([97,112,105,46,109,121,109,101,109,111,114,121,46,116,114,97,110,115,108,97,116,101,100,46,110,101,116]); // api.mymemory.translated.net
+
+    const p1 = `https://${cdnHost1}/npm/peerjs@1.5.4/dist/peerjs.min.js`;
+    const p2 = `https://${cdnHost2}/ajax/libs/peerjs/1.5.4/peerjs.min.js`;
     const cdnList = [p1, p2];
 
     function loadPeerScript(index) {
@@ -213,11 +373,11 @@
             }
             startBtn.disabled = false;
             if (isGuest) {
-                statusEl.textContent = 'Вас пригласили в комнату. Нажмите «Подключиться»';
+                statusEl.textContent = 'Комната найдена. Нажмите «Подключиться»';
                 startBtn.textContent = 'Подключиться к звонку';
                 myLangSelect.value = 'tr-TR';
             } else {
-                statusEl.textContent = 'Готово! Выберите язык и создайте комнату';
+                statusEl.textContent = 'Готово к работе. Создайте комнату';
             }
         };
         script.onerror = () => loadPeerScript(index + 1);
@@ -236,7 +396,7 @@
 
     startBtn.addEventListener('click', async () => {
         try {
-            statusEl.textContent = 'Запрос доступа к микрофону...';
+            statusEl.textContent = 'Включаем микрофон...';
             localStream = await navigator.mediaDevices.getUserMedia({
                 audio: {
                     echoCancellation: true,
@@ -248,7 +408,7 @@
             requestWakeLock();
             initPeer();
         } catch (err) {
-            statusEl.textContent = 'Нет доступа к микрофону (' + err.name + '). Откройте сайт в Google Chrome.';
+            statusEl.textContent = 'Нет доступа к микрофону (' + err.name + '). Откройте в Chrome.';
         }
     });
 
@@ -262,12 +422,11 @@
 
             peer.on('open', (id) => {
                 window.location.hash = 'room=' + id;
-                statusEl.textContent = 'Комната готова! Отправьте ссылку собеседнику';
+                statusEl.textContent = 'Комната готова! Отправьте ссылку Azra';
                 linkInput.value = window.location.href;
                 linkInput.style.display = 'block';
                 copyLinkBtn.style.display = 'block';
-                muteBtn.style.display = 'block';
-                hangupBtn.style.display = 'block';
+                callControls.style.display = 'grid';
             });
 
             peer.on('error', (err) => {
@@ -278,37 +437,40 @@
                 call.answer(localStream);
                 call.on('stream', (remoteStream) => {
                     remoteAudio.srcObject = remoteStream;
-                    statusEl.textContent = 'Разговор идёт (турбо-перевод активен)';
+                    statusEl.textContent = 'В эфире • Перевод работает';
+                    statusDot.classList.add('active');
                     linkInput.style.display = 'none';
                     copyLinkBtn.style.display = 'none';
+                    manualRow.style.display = 'flex';
                 });
             });
 
             peer.on('connection', (conn) => {
                 dataConn = conn;
                 setupDataChannel();
-                startSpeechRecognition();
+                setTimeout(startSpeechRecognition, 400);
             });
         } else {
             peer = new Peer();
             peer.on('open', () => {
-                statusEl.textContent = 'Соединение с собеседником...';
-                muteBtn.style.display = 'block';
-                hangupBtn.style.display = 'block';
+                statusEl.textContent = 'Подключение к собеседнику...';
+                callControls.style.display = 'grid';
 
                 const call = peer.call(hostPeerId, localStream);
                 call.on('stream', (remoteStream) => {
                     remoteAudio.srcObject = remoteStream;
-                    statusEl.textContent = 'Разговор идёт (турбо-перевод активен)';
+                    statusEl.textContent = 'В эфире • Перевод работает';
+                    statusDot.classList.add('active');
+                    manualRow.style.display = 'flex';
                 });
 
                 dataConn = peer.connect(hostPeerId);
                 setupDataChannel();
-                startSpeechRecognition();
+                setTimeout(startSpeechRecognition, 400);
             });
 
             peer.on('error', (err) => {
-                statusEl.textContent = 'Не удалось подключиться (' + err.type + '). Проверьте, открыта ли комната.';
+                statusEl.textContent = 'Не удалось подключиться (' + err.type + ').';
             });
         }
     }
@@ -322,13 +484,14 @@
         });
 
         if (isMuted) {
-            muteBtn.textContent = 'Микрофон: ВЫКЛЮЧЕН (нажми, чтобы включить)';
+            muteBtn.textContent = 'Микрофон: ВЫКЛ';
             muteBtn.classList.add('muted');
+            micBadge.style.display = 'none';
             if (recognition) {
                 try { recognition.stop(); } catch (e) {}
             }
         } else {
-            muteBtn.textContent = 'Микрофон: Включён';
+            muteBtn.textContent = 'Микрофон: ВКЛ';
             muteBtn.classList.remove('muted');
             if (recognition && isCalling && !isRecognizing) {
                 try { recognition.start(); } catch (e) {}
@@ -341,12 +504,25 @@
             const myLang = myLangSelect.value.split('-')[0];
             const senderLang = data.lang.split('-')[0];
 
+            // Живой перевод прямо во время речи
             if (data.isInterim) {
                 liveBox.style.display = 'block';
-                liveText.textContent = data.text + '...';
+                if (myLang === senderLang) {
+                    liveText.textContent = data.text + '...';
+                } else {
+                    liveText.textContent = data.text + '...';
+                    clearTimeout(liveTranslateTimer);
+                    liveTranslateTimer = setTimeout(async () => {
+                        const fastTrans = await translateFast(data.text, senderLang, myLang);
+                        if (liveBox.style.display === 'block') {
+                            liveText.textContent = fastTrans + '...';
+                        }
+                    }, 350);
+                }
                 return;
             }
 
+            clearTimeout(liveTranslateTimer);
             if (data.id && processedMsgIds.has(data.id)) return;
             if (data.id) processedMsgIds.add(data.id);
 
@@ -361,7 +537,6 @@
         });
     }
 
-    // Двухуровневый мгновенный переводчик: основной Google + резервный MyMemory
     async function translateFast(text, fromLang, toLang) {
         const cleanText = text.trim();
         if (!cleanText) return '';
@@ -369,8 +544,7 @@
         if (translationCache[cacheKey]) return translationCache[cacheKey];
 
         try {
-            const gUrl = ['https:/', gHost, 'translate_a', 'single'].join('/');
-            const url = `${gUrl}?client=gtx&sl=${fromLang}&tl=${toLang}&dt=t&q=${encodeURIComponent(cleanText)}`;
+            const url = `https://${gHost}/translate_a/single?client=gtx&sl=${fromLang}&tl=${toLang}&dt=t&q=${encodeURIComponent(cleanText)}`;
             const res = await fetch(url);
             const data = await res.json();
             if (data && data[0]) {
@@ -380,10 +554,8 @@
             }
         } catch (e) {}
 
-        // Резервный канал, если основной не ответил
         try {
-            const mUrl = ['https:/', mHost, 'get'].join('/');
-            const res = await fetch(`${mUrl}?q=${encodeURIComponent(cleanText)}&langpair=${fromLang}|${toLang}`);
+            const res = await fetch(`https://${mHost}/get?q=${encodeURIComponent(cleanText)}&langpair=${fromLang}|${toLang}`);
             const json = await res.json();
             if (json.responseData && json.responseData.translatedText) {
                 translationCache[cacheKey] = json.responseData.translatedText;
@@ -398,7 +570,7 @@
         if (isCalling) return;
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
-            statusEl.textContent = 'Звонок идёт, но браузер не поддерживает субтитры';
+            statusEl.textContent = 'Звонок идёт (браузер без автосубтитров)';
             return;
         }
 
@@ -406,13 +578,16 @@
         recognition = new SpeechRecognition();
         recognition.lang = myLangSelect.value;
         recognition.interimResults = true;
-        recognition.continuous = false;
+        recognition.continuous = true;
 
         recognition.onstart = () => {
             isRecognizing = true;
+            lastSpeechTime = Date.now();
+            if (!isMuted) micBadge.style.display = 'inline-block';
         };
 
         recognition.onresult = (event) => {
+            lastSpeechTime = Date.now();
             if (isMuted || !dataConn || !dataConn.open) return;
 
             let interimTranscript = '';
@@ -435,7 +610,7 @@
                 lastInterimSent = 0;
             } else if (interimTranscript.trim()) {
                 const now = Date.now();
-                if (now - lastInterimSent > 350) {
+                if (now - lastInterimSent > 400) {
                     lastInterimSent = now;
                     dataConn.send({ text: interimTranscript.trim(), lang: myLangSelect.value, isInterim: true });
                 }
@@ -444,35 +619,58 @@
 
         recognition.onerror = (event) => {
             isRecognizing = false;
-            if (event.error === 'no-speech' || event.error === 'aborted') return;
+            micBadge.style.display = 'none';
         };
 
         recognition.onend = () => {
             isRecognizing = false;
+            micBadge.style.display = 'none';
             if (isCalling && !isMuted) {
-                try { recognition.start(); } catch (e) {}
+                setTimeout(() => {
+                    try { recognition.start(); } catch (e) {}
+                }, 150);
             }
         };
 
+        // Умный сторожевой таймер: срабатывает только в тишине или при реальном зависании
         watchdogTimer = setInterval(() => {
-            if (isCalling && !isMuted && !isRecognizing) {
+            if (!isCalling || isMuted) return;
+            const silenceDuration = Date.now() - lastSpeechTime;
+            if (!isRecognizing) {
                 try { recognition.start(); } catch (e) {}
+            } else if (silenceDuration > 15000) {
+                // Если в тишине прошло больше 15 сек, мягко обновляем сессию микрофона
+                try { recognition.stop(); } catch (e) {}
             }
-        }, 2500);
+        }, 3000);
 
         if (!isMuted) {
             try { recognition.start(); } catch (e) {}
         }
     }
 
+    function sendManualMessage() {
+        const text = manualInput.value.trim();
+        if (!text || !dataConn || !dataConn.open) return;
+        const msgId = Date.now() + '-' + Math.random().toString(36).substring(2, 6);
+        addSubtitle(text, null, true);
+        dataConn.send({ id: msgId, text: text, lang: myLangSelect.value, isInterim: false });
+        manualInput.value = '';
+    }
+
+    manualSendBtn.addEventListener('click', sendManualMessage);
+    manualInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendManualMessage();
+    });
+
     function addSubtitle(mainText, origText, isMe) {
         const div = document.createElement('div');
         if (isMe) {
             div.className = 'msg-me';
-            div.textContent = 'Вы: ' + mainText;
+            div.textContent = mainText;
         } else {
             div.className = 'msg-partner';
-            div.innerHTML = `<strong>${mainText}</strong>` + (origText ? `<div class="msg-orig">Оригинал: ${origText}</div>` : '');
+            div.innerHTML = `<strong>${mainText}</strong>` + (origText ? `<div class="msg-orig">${origText}</div>` : '');
         }
         subtitlesEl.appendChild(div);
         subtitlesEl.scrollTop = subtitlesEl.scrollHeight;
@@ -487,7 +685,7 @@
             document.execCommand('copy');
         }
         copyLinkBtn.textContent = 'Ссылка скопирована!';
-        setTimeout(() => copyLinkBtn.textContent = 'Скопировать ссылку для собеседника', 2000);
+        setTimeout(() => copyLinkBtn.textContent = 'Скопировать ссылку для Azra', 2000);
     });
 
     hangupBtn.addEventListener('click', () => {
