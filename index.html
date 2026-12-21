@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Звонок с переводом RU ⇄ TR</title>
-    <!-- Подключаем бесплатную библиотеку PeerJS для P2P звонков -->
     <script src="https://unpkg.com"></script>
     <style>
         body {
@@ -32,8 +31,9 @@
             font-size: 14px;
             color: #fbbf24;
             background: #1e1e1e;
-            padding: 8px;
+            padding: 10px;
             border-radius: 8px;
+            word-break: break-word;
         }
         .card {
             background: #1e1e1e;
@@ -101,7 +101,6 @@
     </div>
 </div>
 
-<!-- Скрытый плеер для голоса собеседника -->
 <audio id="remoteAudio" autoplay></audio>
 
 <script>
@@ -119,7 +118,6 @@
     let recognition = null;
     let isCalling = false;
 
-    // Проверяем, зашёл ли человек по готовой ссылке
     const urlHash = window.location.hash;
     const isGuest = urlHash.startsWith('#room=');
     const hostPeerId = isGuest ? urlHash.replace('#room=', '') : null;
@@ -127,7 +125,6 @@
     if (isGuest) {
         statusEl.textContent = 'Вас пригласили в комнату. Нажмите «Подключиться»';
         startBtn.textContent = 'Подключиться к звонку';
-        // По умолчанию гостю ставим турецкий (можно поменять в списке)
         myLangSelect.value = 'tr-TR';
     }
 
@@ -137,7 +134,7 @@
             localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
             initPeer();
         } catch (err) {
-            statusEl.textContent = 'Ошибка: разрешите доступ к микрофону в браузере!';
+            statusEl.textContent = 'Ошибка микрофона: ' + err.name + ' (' + err.message + ')';
             console.error(err);
         }
     });
@@ -147,7 +144,6 @@
         myLangSelect.disabled = true;
 
         if (!isGuest) {
-            // Создаём ID комнаты для организатора
             const roomId = 'trcall-' + Math.random().toString(36).substring(2, 10);
             peer = new Peer(roomId);
 
@@ -158,7 +154,10 @@
                 hangupBtn.style.display = 'block';
             });
 
-            // Ждём входящий звонок (голос)
+            peer.on('error', (err) => {
+                statusEl.textContent = 'Ошибка связи: ' + err.type;
+            });
+
             peer.on('call', (call) => {
                 call.answer(localStream);
                 call.on('stream', (remoteStream) => {
@@ -168,38 +167,37 @@
                 });
             });
 
-            // Ждём канал для передачи текста субтитров
             peer.on('connection', (conn) => {
                 dataConn = conn;
                 setupDataChannel();
                 startSpeechRecognition();
             });
         } else {
-            // Гость подключается к организатору
             peer = new Peer();
             peer.on('open', () => {
                 statusEl.textContent = 'Соединение с собеседником...';
                 hangupBtn.style.display = 'block';
 
-                // Звоним голосом
                 const call = peer.call(hostPeerId, localStream);
                 call.on('stream', (remoteStream) => {
                     remoteAudio.srcObject = remoteStream;
                     statusEl.textContent = 'Разговор идёт (шифрование включено)';
                 });
 
-                // Открываем канал субтитров
                 dataConn = peer.connect(hostPeerId);
                 setupDataChannel();
                 startSpeechRecognition();
+            });
+
+            peer.on('error', (err) => {
+                statusEl.textContent = 'Ошибка подключения: ' + err.type;
             });
         }
     }
 
     function setupDataChannel() {
         dataConn.on('data', async (data) => {
-            // Получили текст от собеседника -> переводим на наш язык
-            const myLang = myLangSelect.value.split('-')[0]; // 'ru' или 'tr'
+            const myLang = myLangSelect.value.split('-')[0];
             const senderLang = data.lang.split('-')[0];
 
             if (myLang === senderLang) {
@@ -211,7 +209,6 @@
         });
     }
 
-    // Бесплатный переводчик текста
     async function translateText(text, fromLang, toLang) {
         try {
             const url = `https://translated.net{encodeURIComponent(text)}&langpair=${fromLang}|${toLang}`;
@@ -223,11 +220,10 @@
         }
     }
 
-    // Встроенное распознавание речи браузера
     function startSpeechRecognition() {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
-            statusEl.textContent = 'Ваш браузер не поддерживает распознавание речи (нужен Chrome)';
+            statusEl.textContent = 'Браузер не поддерживает распознавание речи (нужен Chrome)';
             return;
         }
 
@@ -241,14 +237,11 @@
             const last = event.results.length - 1;
             const spokenText = event.results[last][0].transcript.trim();
             if (spokenText && dataConn && dataConn.open) {
-                // Показываем себе, что распозналось
                 addSubtitle(spokenText, null, true);
-                // Отправляем собеседнику для перевода
                 dataConn.send({ text: spokenText, lang: myLangSelect.value });
             }
         };
 
-        // Автоматический перезапуск, если браузер остановил прослушивание в паузе
         recognition.onend = () => {
             if (isCalling) recognition.start();
         };
