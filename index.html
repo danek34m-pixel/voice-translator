@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Звонок с переводом RU ⇄ TR</title>
-    <script src="https://unpkg.com"></script>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -81,7 +80,7 @@
 
 <div class="container">
     <h2>Звонок с переводом</h2>
-    <div class="status" id="status">Выберите язык и начните</div>
+    <div class="status" id="status">Загрузка модуля связи...</div>
 
     <div class="card">
         <label for="myLang">Я говорю на языке:</label>
@@ -90,7 +89,7 @@
             <option value="tr-TR">Турецкий (TR)</option>
         </select>
 
-        <button class="btn-primary" id="startBtn">Создать комнату</button>
+        <button class="btn-primary" id="startBtn" disabled>Создать комнату</button>
         <button class="btn-secondary" id="copyLinkBtn" style="display: none;">Скопировать ссылку для собеседника</button>
         <button class="btn-danger" id="hangupBtn" style="display: none;">Завершить звонок</button>
     </div>
@@ -122,11 +121,23 @@
     const isGuest = urlHash.startsWith('#room=');
     const hostPeerId = isGuest ? urlHash.replace('#room=', '') : null;
 
-    if (isGuest) {
-        statusEl.textContent = 'Вас пригласили в комнату. Нажмите «Подключиться»';
-        startBtn.textContent = 'Подключиться к звонку';
-        myLangSelect.value = 'tr-TR';
-    }
+    // Динамически подключаем библиотеку PeerJS без обрезания ссылки
+    const peerScript = document.createElement('script');
+    peerScript.src = 'https://' + 'unpkg.com';
+    peerScript.onload = () => {
+        startBtn.disabled = false;
+        if (isGuest) {
+            statusEl.textContent = 'Вас пригласили в комнату. Нажмите «Подключиться»';
+            startBtn.textContent = 'Подключиться к звонку';
+            myLangSelect.value = 'tr-TR';
+        } else {
+            statusEl.textContent = 'Готово! Выберите язык и создайте комнату';
+        }
+    };
+    peerScript.onerror = () => {
+        statusEl.textContent = 'Не удалось загрузить библиотеку звонков. Проверьте интернет.';
+    };
+    document.head.appendChild(peerScript);
 
     startBtn.addEventListener('click', async () => {
         try {
@@ -211,7 +222,8 @@
 
     async function translateText(text, fromLang, toLang) {
         try {
-            const url = `https://translated.net{encodeURIComponent(text)}&langpair=${fromLang}|${toLang}`;
+            const apiBase = 'https://' + 'api.mymemory.translated.net/get?q=';
+            const url = `${apiBase}${encodeURIComponent(text)}&langpair=${fromLang}|${toLang}`;
             const res = await fetch(url);
             const json = await res.json();
             return json.responseData.translatedText || text;
