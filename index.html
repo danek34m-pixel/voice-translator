@@ -10,7 +10,7 @@
             background-color: #121212;
             color: #ffffff;
             margin: 0;
-            padding: 20px;
+            padding: 16px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -22,35 +22,42 @@
             max-width: 450px;
             display: flex;
             flex-direction: column;
-            gap: 15px;
+            gap: 14px;
         }
-        h2 { text-align: center; margin: 0 0 5px 0; font-size: 20px; }
+        h2 { text-align: center; margin: 0 0 4px 0; font-size: 20px; }
         .status {
             text-align: center;
             font-size: 14px;
             color: #fbbf24;
             background: #1e1e1e;
             padding: 10px;
-            border-radius: 8px;
+            border-radius: 10px;
+            border: 1px solid #333;
             word-break: break-word;
         }
         .card {
             background: #1e1e1e;
-            padding: 15px;
+            padding: 14px;
             border-radius: 14px;
             border: 1px solid #333;
         }
-        select, button {
+        select, button, input {
             width: 100%;
-            padding: 14px;
+            padding: 13px;
             border-radius: 10px;
             border: none;
             font-size: 16px;
             margin-top: 8px;
             cursor: pointer;
+            box-sizing: border-box;
         }
-        select { background: #2c2c2c; color: white; border: 1px solid #444; }
+        select, input {
+            background: #2c2c2c;
+            color: white;
+            border: 1px solid #444;
+        }
         .btn-primary { background: #2ea44f; color: white; font-weight: bold; }
+        .btn-primary:disabled { background: #2d4f38; color: #888; cursor: not-allowed; }
         .btn-secondary { background: #3b82f6; color: white; font-weight: bold; }
         .btn-danger { background: #dc2626; color: white; font-weight: bold; }
         .subtitles-box {
@@ -90,6 +97,7 @@
         </select>
 
         <button class="btn-primary" id="startBtn" disabled>Создать комнату</button>
+        <input type="text" id="linkInput" readonly style="display: none; font-size: 13px;">
         <button class="btn-secondary" id="copyLinkBtn" style="display: none;">Скопировать ссылку для собеседника</button>
         <button class="btn-danger" id="hangupBtn" style="display: none;">Завершить звонок</button>
     </div>
@@ -100,12 +108,13 @@
     </div>
 </div>
 
-<audio id="remoteAudio" autoplay></audio>
+<audio id="remoteAudio" autoplay playsinline></audio>
 
 <script>
     const statusEl = document.getElementById('status');
     const myLangSelect = document.getElementById('myLang');
     const startBtn = document.getElementById('startBtn');
+    const linkInput = document.getElementById('linkInput');
     const copyLinkBtn = document.getElementById('copyLinkBtn');
     const hangupBtn = document.getElementById('hangupBtn');
     const subtitlesEl = document.getElementById('subtitles');
@@ -121,23 +130,37 @@
     const isGuest = urlHash.startsWith('#room=');
     const hostPeerId = isGuest ? urlHash.replace('#room=', '') : null;
 
-    // Динамически подключаем библиотеку PeerJS без обрезания ссылки
-    const peerScript = document.createElement('script');
-    peerScript.src = 'https://' + 'unpkg.com';
-    peerScript.onload = () => {
-        startBtn.disabled = false;
-        if (isGuest) {
-            statusEl.textContent = 'Вас пригласили в комнату. Нажмите «Подключиться»';
-            startBtn.textContent = 'Подключиться к звонку';
-            myLangSelect.value = 'tr-TR';
-        } else {
-            statusEl.textContent = 'Готово! Выберите язык и создайте комнату';
+    // Собираем полные адреса библиотек по кусочкам без риска обрезания
+    const cdn1 = ['https:/', 'cdn.jsdelivr.net', 'npm', 'peerjs@1.5.4', 'dist', 'peerjs.min.js'].join('/');
+    const cdn2 = ['https:/', 'cloudflare.com', 'ajax', 'libs', 'peerjs', '1.5.4', 'peerjs.min.js'].join('/');
+    const cdnList = [cdn1, cdn2];
+
+    function loadPeerScript(index) {
+        if (index >= cdnList.length) {
+            statusEl.textContent = 'Ошибка загрузки связи. Проверьте интернет или смените сеть (Wi-Fi / мобильный).';
+            return;
         }
-    };
-    peerScript.onerror = () => {
-        statusEl.textContent = 'Не удалось загрузить библиотеку звонков. Проверьте интернет.';
-    };
-    document.head.appendChild(peerScript);
+        const script = document.createElement('script');
+        script.src = cdnList[index];
+        script.onload = () => {
+            if (typeof Peer === 'undefined') {
+                loadPeerScript(index + 1);
+                return;
+            }
+            startBtn.disabled = false;
+            if (isGuest) {
+                statusEl.textContent = 'Вас пригласили в комнату. Нажмите «Подключиться»';
+                startBtn.textContent = 'Подключиться к звонку';
+                myLangSelect.value = 'tr-TR';
+            } else {
+                statusEl.textContent = 'Готово! Выберите язык и создайте комнату';
+            }
+        };
+        script.onerror = () => loadPeerScript(index + 1);
+        document.head.appendChild(script);
+    }
+
+    loadPeerScript(0);
 
     startBtn.addEventListener('click', async () => {
         try {
@@ -145,8 +168,7 @@
             localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
             initPeer();
         } catch (err) {
-            statusEl.textContent = 'Ошибка микрофона: ' + err.name + ' (' + err.message + ')';
-            console.error(err);
+            statusEl.textContent = 'Нет доступа к микрофону (' + err.name + '). Откройте сайт в Google Chrome.';
         }
     });
 
@@ -161,6 +183,8 @@
             peer.on('open', (id) => {
                 window.location.hash = 'room=' + id;
                 statusEl.textContent = 'Комната готова! Отправьте ссылку собеседнику';
+                linkInput.value = window.location.href;
+                linkInput.style.display = 'block';
                 copyLinkBtn.style.display = 'block';
                 hangupBtn.style.display = 'block';
             });
@@ -174,6 +198,7 @@
                 call.on('stream', (remoteStream) => {
                     remoteAudio.srcObject = remoteStream;
                     statusEl.textContent = 'Разговор идёт (шифрование включено)';
+                    linkInput.style.display = 'none';
                     copyLinkBtn.style.display = 'none';
                 });
             });
@@ -201,7 +226,7 @@
             });
 
             peer.on('error', (err) => {
-                statusEl.textContent = 'Ошибка подключения: ' + err.type;
+                statusEl.textContent = 'Не удалось подключиться (' + err.type + '). Проверьте, открыта ли комната.';
             });
         }
     }
@@ -222,11 +247,11 @@
 
     async function translateText(text, fromLang, toLang) {
         try {
-            const apiBase = 'https://' + 'api.mymemory.translated.net/get?q=';
-            const url = `${apiBase}${encodeURIComponent(text)}&langpair=${fromLang}|${toLang}`;
+            const apiUrl = ['https:/', 'api.mymemory.translated.net', 'get'].join('/');
+            const url = `${apiUrl}?q=${encodeURIComponent(text)}&langpair=${fromLang}|${toLang}`;
             const res = await fetch(url);
             const json = await res.json();
-            return json.responseData.translatedText || text;
+            return (json.responseData && json.responseData.translatedText) ? json.responseData.translatedText : text;
         } catch (e) {
             return text + ' (ошибка перевода)';
         }
@@ -235,7 +260,7 @@
     function startSpeechRecognition() {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
-            statusEl.textContent = 'Браузер не поддерживает распознавание речи (нужен Chrome)';
+            statusEl.textContent = 'Звонок идёт, но ваш браузер не поддерживает субтитры (нужен Chrome)';
             return;
         }
 
@@ -254,11 +279,20 @@
             }
         };
 
-        recognition.onend = () => {
-            if (isCalling) recognition.start();
+        recognition.onerror = (event) => {
+            if (event.error === 'no-speech') return;
+            console.warn('Speech error:', event.error);
         };
 
-        recognition.start();
+        recognition.onend = () => {
+            if (isCalling) {
+                setTimeout(() => {
+                    try { recognition.start(); } catch (e) {}
+                }, 300);
+            }
+        };
+
+        try { recognition.start(); } catch (e) {}
     }
 
     function addSubtitle(mainText, origText, isMe) {
@@ -275,7 +309,13 @@
     }
 
     copyLinkBtn.addEventListener('click', () => {
-        navigator.clipboard.writeText(window.location.href);
+        linkInput.select();
+        linkInput.setSelectionRange(0, 99999);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(window.location.href).catch(() => {});
+        } else {
+            document.execCommand('copy');
+        }
         copyLinkBtn.textContent = 'Ссылка скопирована!';
         setTimeout(() => copyLinkBtn.textContent = 'Скопировать ссылку для собеседника', 2000);
     });
