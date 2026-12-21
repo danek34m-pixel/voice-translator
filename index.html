@@ -7,8 +7,8 @@
     <style>
         :root {
             --bg-main: #090d16;
-            --bg-card: rgba(17, 24, 39, 0.85);
-            --border-card: rgba(255, 255, 255, 0.08);
+            --bg-card: rgba(17, 24, 39, 0.88);
+            --border-card: rgba(255, 255, 255, 0.1);
             --accent-love: #fb7185;
             --accent-blue: #3b82f6;
             --accent-green: #10b981;
@@ -18,7 +18,7 @@
         * { box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-            background: radial-gradient(circle at top, #1e1b4b 0%, #090d16 55%);
+            background: radial-gradient(circle at top, #1e1b4b 0%, #090d16 60%);
             color: var(--text-main);
             margin: 0;
             padding: 14px;
@@ -36,10 +36,10 @@
         }
         .header-wrap {
             text-align: center;
-            padding: 6px 0 2px;
+            padding: 4px 0;
         }
         .custom-header {
-            font-size: 26px;
+            font-size: 27px;
             font-weight: 800;
             background: linear-gradient(90deg, #fb7185, #f43f5e, #fb923c);
             -webkit-background-clip: text;
@@ -50,7 +50,7 @@
         .subtitle-header {
             font-size: 13px;
             color: var(--text-muted);
-            margin-top: 3px;
+            margin-top: 2px;
         }
         .status-pill {
             display: flex;
@@ -60,7 +60,7 @@
             font-size: 13px;
             font-weight: 500;
             color: #fde047;
-            background: rgba(30, 41, 59, 0.75);
+            background: rgba(30, 41, 59, 0.8);
             padding: 9px 14px;
             border-radius: 999px;
             border: 1px solid var(--border-card);
@@ -80,7 +80,7 @@
         }
         @keyframes pulse {
             0% { transform: scale(0.95); opacity: 0.8; }
-            50% { transform: scale(1.2); opacity: 1; }
+            50% { transform: scale(1.25); opacity: 1; }
             100% { transform: scale(0.95); opacity: 0.8; }
         }
         .card {
@@ -89,7 +89,7 @@
             padding: 14px;
             border-radius: 18px;
             border: 1px solid var(--border-card);
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
         }
         .label-row {
             display: flex;
@@ -107,7 +107,7 @@
             color: #34d399;
             display: none;
         }
-        select, button, input {
+        select, button, input[type="text"] {
             width: 100%;
             padding: 13px 14px;
             border-radius: 12px;
@@ -117,10 +117,10 @@
             cursor: pointer;
             transition: all 0.2s ease;
         }
-        select, input {
-            background: rgba(15, 23, 42, 0.9);
+        select, input[type="text"] {
+            background: rgba(15, 23, 42, 0.95);
             color: white;
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.14);
             outline: none;
         }
         .btn-primary {
@@ -139,6 +139,12 @@
             background: linear-gradient(135deg, #3b82f6, #2563eb);
             color: white;
             font-weight: 600;
+        }
+        .btn-audio-fix {
+            background: #f59e0b;
+            color: #090d16;
+            font-weight: 800;
+            display: none;
         }
         .controls-grid {
             display: grid;
@@ -165,27 +171,28 @@
             color: white;
             font-weight: 600;
         }
-        /* Специальная кнопка для Android: освобождает микрофон и гарантированно переводит фразу */
-        .btn-ptt {
-            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-            color: white;
-            font-weight: 700;
-            font-size: 16px;
-            padding: 15px;
+        .tts-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(15, 23, 42, 0.7);
+            padding: 10px 12px;
+            border-radius: 12px;
             margin-top: 10px;
-            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
-            display: none;
-            user-select: none;
+            border: 1px solid rgba(255,255,255,0.08);
+            font-size: 13px;
+            color: #e5e7eb;
         }
-        .btn-ptt.listening {
-            background: linear-gradient(135deg, #ec4899, #e11d48);
-            box-shadow: 0 0 20px rgba(236, 72, 153, 0.6);
-            transform: scale(0.99);
+        .tts-toggle input {
+            width: 18px;
+            height: 18px;
+            accent-color: #10b981;
+            cursor: pointer;
         }
 
         .live-partner-box {
-            background: linear-gradient(135deg, rgba(30, 58, 138, 0.6), rgba(29, 78, 216, 0.3));
-            border: 1px solid rgba(96, 165, 250, 0.4);
+            background: linear-gradient(135deg, rgba(30, 58, 138, 0.65), rgba(29, 78, 216, 0.35));
+            border: 1px solid rgba(96, 165, 250, 0.45);
             border-radius: 12px;
             padding: 10px 12px;
             margin-bottom: 10px;
@@ -204,9 +211,9 @@
         }
 
         .subtitles-box {
-            height: 250px;
+            height: 260px;
             overflow-y: auto;
-            background: rgba(9, 13, 22, 0.65);
+            background: rgba(9, 13, 22, 0.7);
             border-radius: 14px;
             padding: 12px;
             font-size: 15px;
@@ -252,22 +259,16 @@
         }
         .manual-row input {
             margin-top: 0;
-            padding: 10px 12px;
+            padding: 11px 12px;
             font-size: 14px;
         }
         .manual-row button {
             margin-top: 0;
             width: auto;
-            padding: 10px 14px;
+            padding: 11px 16px;
             background: var(--accent-blue);
             color: white;
             font-weight: bold;
-        }
-        .debug-info {
-            font-size: 11px;
-            color: #6b7280;
-            text-align: center;
-            margin-top: 4px;
         }
     </style>
 </head>
@@ -276,7 +277,7 @@
 <div class="container">
     <div class="header-wrap">
         <h1 class="custom-header">Azra I LOVE YOU</h1>
-        <div class="subtitle-header">Приватный голосовой звонок • RU ⇄ TR</div>
+        <div class="subtitle-header">Живой голос без обрывов + перевод • RU ⇄ TR</div>
     </div>
     
     <div class="status-pill">
@@ -287,7 +288,7 @@
     <div class="card">
         <div class="label-row">
             <span>Мой язык речи:</span>
-            <span class="mic-badge" id="micBadge">● Слушаю голос</span>
+            <span class="mic-badge" id="micBadge">● Авто-перевод речи</span>
         </div>
         <select id="myLang">
             <option value="ru-RU">🇷🇺 Русский (RU)</option>
@@ -297,15 +298,19 @@
         <button class="btn-primary" id="startBtn" disabled>Создать комнату</button>
         <input type="text" id="linkInput" readonly style="display: none; font-size: 13px;">
         <button class="btn-secondary" id="copyLinkBtn" style="display: none;">Скопировать ссылку для Azra</button>
+        
+        <!-- Кнопка принудительного включения динамика, если Android заблокировал автозвук -->
+        <button class="btn-audio-fix" id="unmuteAudioBtn">🔊 Нажми, чтобы включить звук собеседника</button>
 
         <div class="controls-grid" id="callControls" style="display: none;">
             <button class="btn-mute" id="muteBtn">Микрофон: ВКЛ</button>
             <button class="btn-danger" id="hangupBtn">Завершить</button>
         </div>
 
-        <!-- Кнопка обхода блокировки Android: на 1 сек освобождает микрофон от звонка и переводит фразу -->
-        <button class="btn-ptt" id="pttBtn">🎤 Нажми и скажи для перевода</button>
-        <div class="debug-info" id="debugInfo"></div>
+        <label class="tts-toggle" id="ttsWrap" style="display: none;">
+            <span>🗣️ Озвучивать перевод голосом вслух</span>
+            <input type="checkbox" id="ttsCheck">
+        </label>
     </div>
 
     <div class="card">
@@ -315,12 +320,12 @@
         </div>
 
         <div class="label-row">
-            <span>Живой перевод диалога</span>
+            <span>Субтитры и перевод</span>
         </div>
         <div class="subtitles-box" id="subtitles"></div>
 
         <div class="manual-row" id="manualRow">
-            <input type="text" id="manualInput" placeholder="Написать сообщение с переводом...">
+            <input type="text" id="manualInput" placeholder="Написать фразу (переведётся сама)...">
             <button id="manualSendBtn">➤</button>
         </div>
     </div>
@@ -335,11 +340,12 @@
     const startBtn = document.getElementById('startBtn');
     const linkInput = document.getElementById('linkInput');
     const copyLinkBtn = document.getElementById('copyLinkBtn');
+    const unmuteAudioBtn = document.getElementById('unmuteAudioBtn');
     const callControls = document.getElementById('callControls');
     const muteBtn = document.getElementById('muteBtn');
     const hangupBtn = document.getElementById('hangupBtn');
-    const pttBtn = document.getElementById('pttBtn');
-    const debugInfo = document.getElementById('debugInfo');
+    const ttsWrap = document.getElementById('ttsWrap');
+    const ttsCheck = document.getElementById('ttsCheck');
     const micBadge = document.getElementById('micBadge');
     const subtitlesEl = document.getElementById('subtitles');
     const remoteAudio = document.getElementById('remoteAudio');
@@ -350,14 +356,12 @@
     const manualSendBtn = document.getElementById('manualSendBtn');
 
     let peer = null;
-    let activeCall = null;
     let dataConn = null;
     let localStream = null;
     let recognition = null;
     let isCalling = false;
     let isMuted = false;
     let isRecognizing = false;
-    let isPttActive = false;
     let lastInterimSent = 0;
     let lastSpeechTime = Date.now();
     let watchdogTimer = null;
@@ -408,17 +412,6 @@
 
     loadPeerScript(0);
 
-    async function getMicStream() {
-        return await navigator.mediaDevices.getUserMedia({
-            audio: {
-                echoCancellation: true,
-                noiseSuppression: true,
-                autoGainControl: true
-            },
-            video: false
-        });
-    }
-
     async function requestWakeLock() {
         try {
             if ('wakeLock' in navigator) {
@@ -430,12 +423,43 @@
     startBtn.addEventListener('click', async () => {
         try {
             statusEl.textContent = 'Включаем микрофон...';
-            localStream = await getMicStream();
+            // Разблокируем аудио-движок по клику пользователя, чтобы звук 100% шёл в динамик
+            remoteAudio.play().catch(() => {});
+
+            localStream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true
+                },
+                video: false
+            });
             requestWakeLock();
             initPeer();
         } catch (err) {
             statusEl.textContent = 'Нет доступа к микрофону (' + err.name + '). Откройте в Chrome.';
         }
+    });
+
+    function attachRemoteAudio(remoteStream) {
+        remoteAudio.srcObject = remoteStream;
+        remoteAudio.muted = false;
+        remoteAudio.volume = 1.0;
+        const playPromise = remoteAudio.play();
+        if (playPromise !== undefined) {
+            playPromise.catch(() => {
+                // Если мобильный браузер заблокировал автостарт звука, показываем яркую кнопку
+                unmuteAudioBtn.style.display = 'block';
+            });
+        }
+    }
+
+    unmuteAudioBtn.addEventListener('click', () => {
+        remoteAudio.muted = false;
+        remoteAudio.volume = 1.0;
+        remoteAudio.play().then(() => {
+            unmuteAudioBtn.style.display = 'none';
+        });
     });
 
     function initPeer() {
@@ -453,6 +477,7 @@
                 linkInput.style.display = 'block';
                 copyLinkBtn.style.display = 'block';
                 callControls.style.display = 'grid';
+                ttsWrap.style.display = 'flex';
             });
 
             peer.on('error', (err) => {
@@ -460,10 +485,9 @@
             });
 
             peer.on('call', (call) => {
-                activeCall = call;
                 call.answer(localStream);
                 call.on('stream', (remoteStream) => {
-                    remoteAudio.srcObject = remoteStream;
+                    attachRemoteAudio(remoteStream);
                     onCallConnected();
                 });
             });
@@ -471,24 +495,24 @@
             peer.on('connection', (conn) => {
                 dataConn = conn;
                 setupDataChannel();
-                setTimeout(startSpeechRecognition, 400);
+                setTimeout(startSpeechRecognition, 500);
             });
         } else {
             peer = new Peer();
             peer.on('open', () => {
                 statusEl.textContent = 'Подключение к собеседнику...';
                 callControls.style.display = 'grid';
+                ttsWrap.style.display = 'flex';
 
                 const call = peer.call(hostPeerId, localStream);
-                activeCall = call;
                 call.on('stream', (remoteStream) => {
-                    remoteAudio.srcObject = remoteStream;
+                    attachRemoteAudio(remoteStream);
                     onCallConnected();
                 });
 
                 dataConn = peer.connect(hostPeerId);
                 setupDataChannel();
-                setTimeout(startSpeechRecognition, 400);
+                setTimeout(startSpeechRecognition, 500);
             });
 
             peer.on('error', (err) => {
@@ -498,82 +522,12 @@
     }
 
     function onCallConnected() {
-        statusEl.textContent = 'В эфире • Перевод работает';
+        statusEl.textContent = 'В эфире • Живой голос активен';
         statusDot.classList.add('active');
         linkInput.style.display = 'none';
         copyLinkBtn.style.display = 'none';
-        pttBtn.style.display = 'block';
         manualRow.style.display = 'flex';
     }
-
-    // Специальная функция для Android: временно освобождает микрофон от звонка,
-    // чтобы распознавание речи сработало на 100%, а затем возвращает звук в звонок!
-    pttBtn.addEventListener('click', async () => {
-        if (isPttActive) return;
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRecognition) {
-            debugInfo.textContent = 'Браузер не поддерживает голосовой ввод';
-            return;
-        }
-
-        isPttActive = true;
-        pttBtn.classList.add('listening');
-        pttBtn.textContent = '🔴 Говори сейчас (слушаю фразу)...';
-        debugInfo.textContent = 'Переключаем микрофон на переводчик...';
-
-        // 1. Останавливаем фоновое распознавание и временно отпускаем микрофон звонка
-        if (recognition) { try { recognition.stop(); } catch (e) {} }
-        if (localStream) {
-            localStream.getAudioTracks().forEach(t => t.stop());
-        }
-
-        // Даём Android 250 мс полностью освободить аппаратный микрофон
-        setTimeout(() => {
-            const singleRec = new SpeechRecognition();
-            singleRec.lang = myLangSelect.value;
-            singleRec.interimResults = false;
-            singleRec.continuous = false;
-
-            singleRec.onresult = (event) => {
-                const text = event.results[0][0].transcript.trim();
-                if (text && dataConn && dataConn.open) {
-                    const msgId = Date.now() + '-' + Math.random().toString(36).substring(2, 6);
-                    addSubtitle(text, null, true);
-                    dataConn.send({ id: msgId, text: text, lang: myLangSelect.value, isInterim: false });
-                    debugInfo.textContent = 'Перевод отправлен!';
-                }
-            };
-
-            singleRec.onerror = (e) => {
-                debugInfo.textContent = 'Ошибка распознавания: ' + e.error;
-            };
-
-            singleRec.onend = async () => {
-                pttBtn.classList.remove('listening');
-                pttBtn.textContent = '🎤 Нажми и скажи для перевода';
-                isPttActive = false;
-
-                // Возвращаем микрофон обратно в звонок!
-                try {
-                    localStream = await getMicStream();
-                    if (isMuted) {
-                        localStream.getAudioTracks().forEach(t => t.enabled = false);
-                    }
-                    if (activeCall && activeCall.peerConnection) {
-                        const sender = activeCall.peerConnection.getSenders().find(s => s.track && s.track.kind === 'audio');
-                        if (sender) {
-                            await sender.replaceTrack(localStream.getAudioTracks()[0]);
-                        }
-                    }
-                    debugInfo.textContent = 'Голос в звонке восстановлен';
-                } catch (err) {
-                    debugInfo.textContent = 'Ошибка возврата микрофона: ' + err.name;
-                }
-            };
-
-            try { singleRec.start(); } catch (e) { singleRec.onend(); }
-        }, 250);
-    });
 
     muteBtn.addEventListener('click', () => {
         if (!localStream) return;
@@ -593,11 +547,23 @@
         } else {
             muteBtn.textContent = 'Микрофон: ВКЛ';
             muteBtn.classList.remove('muted');
-            if (recognition && isCalling && !isRecognizing && !isPttActive) {
+            if (recognition && isCalling && !isRecognizing) {
                 try { recognition.start(); } catch (e) {}
             }
         }
     });
+
+    // Озвучка переведённого текста вслух (если включена галочка)
+    function speakTranslation(text, langCode) {
+        if (!ttsCheck.checked || !('speechSynthesis' in window)) return;
+        try {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = langCode === 'ru' ? 'ru-RU' : 'tr-TR';
+            utter.rate = 1.05;
+            window.speechSynthesis.speak(utter);
+        } catch (e) {}
+    }
 
     function setupDataChannel() {
         dataConn.on('data', async (data) => {
@@ -628,6 +594,7 @@
             } else {
                 const translated = await translateFast(data.text, senderLang, myLang);
                 addSubtitle(translated, data.text, false);
+                speakTranslation(translated, myLang);
             }
         });
     }
@@ -675,12 +642,12 @@
         recognition.onstart = () => {
             isRecognizing = true;
             lastSpeechTime = Date.now();
-            if (!isMuted && !isPttActive) micBadge.style.display = 'inline-block';
+            if (!isMuted) micBadge.style.display = 'inline-block';
         };
 
         recognition.onresult = (event) => {
             lastSpeechTime = Date.now();
-            if (isMuted || isPttActive || !dataConn || !dataConn.open) return;
+            if (isMuted || !dataConn || !dataConn.open) return;
 
             let interimTranscript = '';
             let finalTranscript = '';
@@ -712,15 +679,12 @@
         recognition.onerror = (event) => {
             isRecognizing = false;
             micBadge.style.display = 'none';
-            if (event.error !== 'no-speech' && event.error !== 'aborted') {
-                debugInfo.textContent = 'Авто-режим Android: используйте фиолетовую кнопку для перевода';
-            }
         };
 
         recognition.onend = () => {
             isRecognizing = false;
             micBadge.style.display = 'none';
-            if (isCalling && !isMuted && !isPttActive) {
+            if (isCalling && !isMuted) {
                 setTimeout(() => {
                     try { recognition.start(); } catch (e) {}
                 }, 200);
@@ -728,7 +692,7 @@
         };
 
         watchdogTimer = setInterval(() => {
-            if (!isCalling || isMuted || isPttActive) return;
+            if (!isCalling || isMuted) return;
             const silenceDuration = Date.now() - lastSpeechTime;
             if (!isRecognizing) {
                 try { recognition.start(); } catch (e) {}
@@ -737,7 +701,7 @@
             }
         }, 3000);
 
-        if (!isMuted && !isPttActive) {
+        if (!isMuted) {
             try { recognition.start(); } catch (e) {}
         }
     }
