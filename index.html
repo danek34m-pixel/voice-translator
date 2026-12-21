@@ -24,7 +24,15 @@
             flex-direction: column;
             gap: 14px;
         }
-        h2 { text-align: center; margin: 0 0 4px 0; font-size: 20px; }
+        .custom-header {
+            text-align: center;
+            font-size: 24px;
+            font-weight: 800;
+            color: #3b82f6;
+            margin: 4px 0 0 0;
+            letter-spacing: 0.5px;
+        }
+        h2 { text-align: center; margin: 0 0 4px 0; font-size: 18px; color: #e5e7eb; font-weight: 500; }
         .status {
             text-align: center;
             font-size: 14px;
@@ -59,9 +67,11 @@
         .btn-primary { background: #2ea44f; color: white; font-weight: bold; }
         .btn-primary:disabled { background: #2d4f38; color: #888; cursor: not-allowed; }
         .btn-secondary { background: #3b82f6; color: white; font-weight: bold; }
+        .btn-mute { background: #374151; color: white; font-weight: bold; transition: background 0.2s; }
+        .btn-mute.muted { background: #d97706; color: white; }
         .btn-danger { background: #dc2626; color: white; font-weight: bold; }
         .subtitles-box {
-            height: 280px;
+            height: 270px;
             overflow-y: auto;
             background: #181818;
             border-radius: 10px;
@@ -86,7 +96,10 @@
 <body>
 
 <div class="container">
+    <!-- ВПИШИ СЮДА НУЖНОЕ ИМЯ ВМЕСТО "Твоё Имя" -->
+    <div class="custom-header">Твоё Имя</div>
     <h2>Звонок с переводом</h2>
+    
     <div class="status" id="status">Загрузка модуля связи...</div>
 
     <div class="card">
@@ -99,6 +112,7 @@
         <button class="btn-primary" id="startBtn" disabled>Создать комнату</button>
         <input type="text" id="linkInput" readonly style="display: none; font-size: 13px;">
         <button class="btn-secondary" id="copyLinkBtn" style="display: none;">Скопировать ссылку для собеседника</button>
+        <button class="btn-mute" id="muteBtn" style="display: none;">Микрофон: Включён</button>
         <button class="btn-danger" id="hangupBtn" style="display: none;">Завершить звонок</button>
     </div>
 
@@ -116,6 +130,7 @@
     const startBtn = document.getElementById('startBtn');
     const linkInput = document.getElementById('linkInput');
     const copyLinkBtn = document.getElementById('copyLinkBtn');
+    const muteBtn = document.getElementById('muteBtn');
     const hangupBtn = document.getElementById('hangupBtn');
     const subtitlesEl = document.getElementById('subtitles');
     const remoteAudio = document.getElementById('remoteAudio');
@@ -125,19 +140,19 @@
     let localStream = null;
     let recognition = null;
     let isCalling = false;
+    let isMuted = false;
 
     const urlHash = window.location.hash;
     const isGuest = urlHash.startsWith('#room=');
     const hostPeerId = isGuest ? urlHash.replace('#room=', '') : null;
 
-    // Собираем полные адреса библиотек по кусочкам без риска обрезания
     const cdn1 = ['https:/', 'cdn.jsdelivr.net', 'npm', 'peerjs@1.5.4', 'dist', 'peerjs.min.js'].join('/');
     const cdn2 = ['https:/', 'cloudflare.com', 'ajax', 'libs', 'peerjs', '1.5.4', 'peerjs.min.js'].join('/');
     const cdnList = [cdn1, cdn2];
 
     function loadPeerScript(index) {
         if (index >= cdnList.length) {
-            statusEl.textContent = 'Ошибка загрузки связи. Проверьте интернет или смените сеть (Wi-Fi / мобильный).';
+            statusEl.textContent = 'Ошибка загрузки связи. Проверьте интернет или VPN.';
             return;
         }
         const script = document.createElement('script');
@@ -186,6 +201,7 @@
                 linkInput.value = window.location.href;
                 linkInput.style.display = 'block';
                 copyLinkBtn.style.display = 'block';
+                muteBtn.style.display = 'block';
                 hangupBtn.style.display = 'block';
             });
 
@@ -212,6 +228,7 @@
             peer = new Peer();
             peer.on('open', () => {
                 statusEl.textContent = 'Соединение с собеседником...';
+                muteBtn.style.display = 'block';
                 hangupBtn.style.display = 'block';
 
                 const call = peer.call(hostPeerId, localStream);
@@ -230,6 +247,32 @@
             });
         }
     }
+
+    // Логика отключения/включения микрофона (Mute)
+    muteBtn.addEventListener('click', () => {
+        if (!localStream) return;
+        isMuted = !isMuted;
+        
+        // Выключаем/включаем передачу звука собеседнику
+        localStream.getAudioTracks().forEach(track => {
+            track.enabled = !isMuted;
+        });
+
+        // Меняем вид кнопки и ставим на паузу распознавание речи
+        if (isMuted) {
+            muteBtn.textContent = 'Микрофон: ВЫКЛЮЧЕН (нажми, чтобы включить)';
+            muteBtn.classList.add('muted');
+            if (recognition) {
+                try { recognition.stop(); } catch (e) {}
+            }
+        } else {
+            muteBtn.textContent = 'Микрофон: Включён';
+            muteBtn.classList.remove('muted');
+            if (recognition && isCalling) {
+                try { recognition.start(); } catch (e) {}
+            }
+        }
+    });
 
     function setupDataChannel() {
         dataConn.on('data', async (data) => {
@@ -260,7 +303,7 @@
     function startSpeechRecognition() {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
-            statusEl.textContent = 'Звонок идёт, но ваш браузер не поддерживает субтитры (нужен Chrome)';
+            statusEl.textContent = 'Звонок идёт, но браузер не поддерживает субтитры';
             return;
         }
 
@@ -271,6 +314,7 @@
         recognition.continuous = true;
 
         recognition.onresult = (event) => {
+            if (isMuted) return; // Если микрофон выключен, ничего не отправляем
             const last = event.results.length - 1;
             const spokenText = event.results[last][0].transcript.trim();
             if (spokenText && dataConn && dataConn.open) {
@@ -280,19 +324,21 @@
         };
 
         recognition.onerror = (event) => {
-            if (event.error === 'no-speech') return;
-            console.warn('Speech error:', event.error);
+            if (event.error === 'no-speech' || event.error === 'aborted') return;
         };
 
         recognition.onend = () => {
-            if (isCalling) {
+            // Перезапускаем распознавание только если звонок идёт И микрофон не заглушен
+            if (isCalling && !isMuted) {
                 setTimeout(() => {
                     try { recognition.start(); } catch (e) {}
                 }, 300);
             }
         };
 
-        try { recognition.start(); } catch (e) {}
+        if (!isMuted) {
+            try { recognition.start(); } catch (e) {}
+        }
     }
 
     function addSubtitle(mainText, origText, isMe) {
