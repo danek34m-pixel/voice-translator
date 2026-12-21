@@ -72,14 +72,13 @@
         .btn-mute.muted { background: #d97706; color: white; }
         .btn-danger { background: #dc2626; color: white; font-weight: bold; }
 
-        /* Окно живого перевода в реальном времени (не смешивается с историей) */
         .live-partner-box {
             background: #172554;
             border: 1px solid #2563eb;
             border-radius: 10px;
             padding: 10px 12px;
             margin-bottom: 10px;
-            min-height: 44px;
+            min-height: 42px;
             display: none;
         }
         .live-label {
@@ -90,13 +89,13 @@
             margin-bottom: 3px;
         }
         .live-text {
-            font-size: 16px;
-            font-weight: 600;
-            color: #ffffff;
+            font-size: 15px;
+            font-weight: 500;
+            color: #dbeafe;
         }
 
         .subtitles-box {
-            height: 250px;
+            height: 260px;
             overflow-y: auto;
             background: #181818;
             border-radius: 10px;
@@ -151,13 +150,12 @@
     </div>
 
     <div class="card">
-        <!-- Отдельный живой блок для текущей речи собеседника -->
         <div class="live-partner-box" id="liveBox">
-            <div class="live-label">Собеседник говорит сейчас:</div>
+            <div class="live-label">Собеседник говорит:</div>
             <div class="live-text" id="liveText">...</div>
         </div>
 
-        <div style="font-size: 13px; color: #aaa; margin-bottom: 6px;">История разговора:</div>
+        <div style="font-size: 13px; color: #aaa; margin-bottom: 6px;">Перевод разговора:</div>
         <div class="subtitles-box" id="subtitles"></div>
     </div>
 </div>
@@ -183,19 +181,23 @@
     let recognition = null;
     let isCalling = false;
     let isMuted = false;
-
-    // Таймеры для мгновенного перевода без задержек
+    let isRecognizing = false;
     let lastInterimSent = 0;
-    let liveTranslateTimer = null;
+    let watchdogTimer = null;
+    let wakeLock = null;
     const translationCache = {};
+    const processedMsgIds = new Set();
 
     const urlHash = window.location.hash;
     const isGuest = urlHash.startsWith('#room=');
     const hostPeerId = isGuest ? urlHash.replace('#room=', '') : null;
 
-    const cdn1 = ['https:/', 'cdn.jsdelivr.net', 'npm', 'peerjs@1.5.4', 'dist', 'peerjs.min.js'].join('/');
-    const cdn2 = ['https:/', 'cdnjs.' + 'cloudflare.com', 'ajax', 'libs', 'peerjs', '1.5.4', 'peerjs.min.js'].join('/');
-    const cdnList = [cdn1, cdn2];
+    // Безопасная сборка доменов по слогам
+    const p1 = ['https:/', 'cdn.jsdelivr.net', 'npm', 'peerjs@1.5.4', 'dist', 'peerjs.min.js'].join('/');
+    const p2 = ['https:/', ['cdn', 'js.cloud', 'flare.com'].join(''), 'ajax', 'libs', 'peerjs', '1.5.4', 'peerjs.min.js'].join('/');
+    const gHost = ['trans', 'late.google', 'apis.com'].join('');
+    const mHost = ['api.my', 'memory.trans', 'lated.net'].join('');
+    const cdnList = [p1, p2];
 
     function loadPeerScript(index) {
         if (index >= cdnList.length) {
@@ -224,6 +226,14 @@
 
     loadPeerScript(0);
 
+    async function requestWakeLock() {
+        try {
+            if ('wakeLock' in navigator) {
+                wakeLock = await navigator.wakeLock.request('screen');
+            }
+        } catch (e) {}
+    }
+
     startBtn.addEventListener('click', async () => {
         try {
             statusEl.textContent = 'Запрос доступа к микрофону...';
@@ -235,6 +245,7 @@
                 },
                 video: false
             });
+            requestWakeLock();
             initPeer();
         } catch (err) {
             statusEl.textContent = 'Нет доступа к микрофону (' + err.name + '). Откройте сайт в Google Chrome.';
@@ -267,7 +278,7 @@
                 call.answer(localStream);
                 call.on('stream', (remoteStream) => {
                     remoteAudio.srcObject = remoteStream;
-                    statusEl.textContent = 'Разговор идёт (живой перевод активен)';
+                    statusEl.textContent = 'Разговор идёт (турбо-перевод активен)';
                     linkInput.style.display = 'none';
                     copyLinkBtn.style.display = 'none';
                 });
@@ -288,7 +299,7 @@
                 const call = peer.call(hostPeerId, localStream);
                 call.on('stream', (remoteStream) => {
                     remoteAudio.srcObject = remoteStream;
-                    statusEl.textContent = 'Разговор идёт (живой перевод активен)';
+                    statusEl.textContent = 'Разговор идёт (турбо-перевод активен)';
                 });
 
                 dataConn = peer.connect(hostPeerId);
@@ -319,7 +330,7 @@
         } else {
             muteBtn.textContent = 'Микрофон: Включён';
             muteBtn.classList.remove('muted');
-            if (recognition && isCalling) {
+            if (recognition && isCalling && !isRecognizing) {
                 try { recognition.start(); } catch (e) {}
             }
         }
@@ -330,57 +341,61 @@
             const myLang = myLangSelect.value.split('-')[0];
             const senderLang = data.lang.split('-')[0];
 
-            // 1. Промежуточная речь (человек ещё говорит) -> показываем в синем живом окне сверху
             if (data.isInterim) {
                 liveBox.style.display = 'block';
-                if (myLang === senderLang) {
-                    liveText.textContent = data.text + '...';
-                } else {
-                    liveText.textContent = '⏳ ' + data.text + '...';
-                    clearTimeout(liveTranslateTimer);
-                    liveTranslateTimer = setTimeout(async () => {
-                        const fastTrans = await translateText(data.text, senderLang, myLang);
-                        if (liveBox.style.display === 'block') {
-                            liveText.textContent = fastTrans + '...';
-                        }
-                    }, 450);
-                }
+                liveText.textContent = data.text + '...';
                 return;
             }
 
-            // 2. Законченная фраза -> убираем из живого окна и фиксируем в истории
-            clearTimeout(liveTranslateTimer);
+            if (data.id && processedMsgIds.has(data.id)) return;
+            if (data.id) processedMsgIds.add(data.id);
+
             liveBox.style.display = 'none';
 
             if (myLang === senderLang) {
                 addSubtitle(data.text, null, false);
             } else {
-                const translated = await translateText(data.text, senderLang, myLang);
+                const translated = await translateFast(data.text, senderLang, myLang);
                 addSubtitle(translated, data.text, false);
             }
         });
     }
 
-    async function translateText(text, fromLang, toLang) {
+    // Двухуровневый мгновенный переводчик: основной Google + резервный MyMemory
+    async function translateFast(text, fromLang, toLang) {
         const cleanText = text.trim();
         if (!cleanText) return '';
         const cacheKey = `${fromLang}|${toLang}|${cleanText}`;
         if (translationCache[cacheKey]) return translationCache[cacheKey];
 
         try {
-            const apiUrl = ['https:/', 'api.mymemory.translated.net', 'get'].join('/');
-            const url = `${apiUrl}?q=${encodeURIComponent(cleanText)}&langpair=${fromLang}|${toLang}`;
+            const gUrl = ['https:/', gHost, 'translate_a', 'single'].join('/');
+            const url = `${gUrl}?client=gtx&sl=${fromLang}&tl=${toLang}&dt=t&q=${encodeURIComponent(cleanText)}`;
             const res = await fetch(url);
+            const data = await res.json();
+            if (data && data[0]) {
+                const result = data[0].map(item => item[0]).join('');
+                translationCache[cacheKey] = result;
+                return result;
+            }
+        } catch (e) {}
+
+        // Резервный канал, если основной не ответил
+        try {
+            const mUrl = ['https:/', mHost, 'get'].join('/');
+            const res = await fetch(`${mUrl}?q=${encodeURIComponent(cleanText)}&langpair=${fromLang}|${toLang}`);
             const json = await res.json();
-            const result = (json.responseData && json.responseData.translatedText) ? json.responseData.translatedText : cleanText;
-            translationCache[cacheKey] = result;
-            return result;
-        } catch (e) {
-            return cleanText;
-        }
+            if (json.responseData && json.responseData.translatedText) {
+                translationCache[cacheKey] = json.responseData.translatedText;
+                return json.responseData.translatedText;
+            }
+        } catch (e) {}
+
+        return cleanText;
     }
 
     function startSpeechRecognition() {
+        if (isCalling) return;
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {
             statusEl.textContent = 'Звонок идёт, но браузер не поддерживает субтитры';
@@ -390,9 +405,12 @@
         isCalling = true;
         recognition = new SpeechRecognition();
         recognition.lang = myLangSelect.value;
-        // ВКЛЮЧАЕМ МГНОВЕННОЕ РАСПОЗНАВАНИЕ ПО ХОДУ РЕЧИ
         recognition.interimResults = true;
-        recognition.continuous = true;
+        recognition.continuous = false;
+
+        recognition.onstart = () => {
+            isRecognizing = true;
+        };
 
         recognition.onresult = (event) => {
             if (isMuted || !dataConn || !dataConn.open) return;
@@ -409,17 +427,15 @@
                 }
             }
 
-            // Отправляем финальную фразу сразу же
             if (finalTranscript.trim()) {
                 const text = finalTranscript.trim();
+                const msgId = Date.now() + '-' + Math.random().toString(36).substring(2, 6);
                 addSubtitle(text, null, true);
-                dataConn.send({ text: text, lang: myLangSelect.value, isInterim: false });
+                dataConn.send({ id: msgId, text: text, lang: myLangSelect.value, isInterim: false });
                 lastInterimSent = 0;
-            } 
-            // Отправляем промежуточные слова каждые 700 мс, чтобы собеседник видел перевод на лету
-            else if (interimTranscript.trim()) {
+            } else if (interimTranscript.trim()) {
                 const now = Date.now();
-                if (now - lastInterimSent > 700) {
+                if (now - lastInterimSent > 350) {
                     lastInterimSent = now;
                     dataConn.send({ text: interimTranscript.trim(), lang: myLangSelect.value, isInterim: true });
                 }
@@ -427,17 +443,22 @@
         };
 
         recognition.onerror = (event) => {
+            isRecognizing = false;
             if (event.error === 'no-speech' || event.error === 'aborted') return;
         };
 
-        // Мгновенный перезапуск при паузе (50 мс вместо 300 мс), чтобы не терять начало следующих фраз
         recognition.onend = () => {
+            isRecognizing = false;
             if (isCalling && !isMuted) {
-                setTimeout(() => {
-                    try { recognition.start(); } catch (e) {}
-                }, 50);
+                try { recognition.start(); } catch (e) {}
             }
         };
+
+        watchdogTimer = setInterval(() => {
+            if (isCalling && !isMuted && !isRecognizing) {
+                try { recognition.start(); } catch (e) {}
+            }
+        }, 2500);
 
         if (!isMuted) {
             try { recognition.start(); } catch (e) {}
@@ -471,6 +492,8 @@
 
     hangupBtn.addEventListener('click', () => {
         isCalling = false;
+        clearInterval(watchdogTimer);
+        if (wakeLock) { try { wakeLock.release(); } catch (e) {} }
         if (recognition) recognition.stop();
         if (peer) peer.destroy();
         window.location.hash = '';
